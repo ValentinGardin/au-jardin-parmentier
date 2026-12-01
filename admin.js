@@ -90,7 +90,7 @@
     item: function () { return { nom: '', prix: '', epuise: false, cat: false, desc: '', accomp: '', formats: [], option: { titre: '', choix: [] } }; },
     catEvt: function () { return { nom: '', prix: '', epuise: false, cat: true }; },
     faq: function () { return { q: '', r: '' }; },
-    evenement: function () { return { actif: false, titre: 'Nouvel événement', date: '', date_fin: '', accroche: '', items: [{ nom: '', prix: '' }], lignes: [], cta: 'N’oubliez pas de réserver !', reservation: { active: false, date: '', en_ligne: true }, couleur: '#700954', photo: '', popup: false, masquer_apres: true }; }
+    evenement: function () { return { actif: false, titre: 'Nouvel événement', date: '', date_fin: '', accroche: '', items: [{ nom: '', prix: '' }], lignes: [], cta: 'N’oubliez pas de réserver !', reservation: { active: false, date: '', en_ligne: true }, num_depart: 1, couleur: '#700954', photo: '', popup: false, masquer_apres: true }; }
   };
 
   // ---------- Champs ----------
@@ -558,6 +558,7 @@
           '<button type="button" class="btn-ajout discret" data-act="add" data-p="' + p + '.items" data-tpl="catEvt">' + ico('plus') + 'Ajouter une catégorie <em>(Entrées, Plats…)</em></button></div></div>' +
         champ('Phrases mises en avant', p + '.lignes', { lignes: true, rows: 2, opt: true, ph: '« Sans oublier nos huîtres de Normandie »', aide: 'Une phrase par ligne, affichée en couleur sous les produits.' }) +
         champ('Phrase au-dessus du bouton Réserver', p + '.cta', { opt: true, ph: 'N’oubliez pas de réserver !' }) +
+        '<div class="resa-bloc"><label class="champ num-depart"><span>Numérotation des commandes : premier numéro</span><input type="number" min="1" max="99999" inputmode="numeric" data-p="' + p + '.num_depart" value="' + (e.num_depart || 1) + '"><small>Par défaut 1. Mettez 21 si les n° 1 à 20 ont été pris sur papier. Ensuite, chaque commande prend le plus grand numéro + 1.</small></label></div>' +
         '<div class="resa-bloc resa-enligne"><label class="interrupteur"><input type="checkbox" data-p="' + p + '.reservation.en_ligne"' + (e.reservation.en_ligne !== false ? ' checked' : '') + '><span></span><b>Prise de commande en ligne</b></label>' +
           '<p class="aide">' + (e.reservation.en_ligne !== false ? (E.commande.actif ? 'Activée : les clients réservent sur le site (bouton « Réserver en ligne »).' : 'Activée ici, mais la réservation en ligne est fermée pour tout le site (onglet Réservations).') : 'Désactivée : l’événement reste affiché, avec seulement le bouton « Réserver au 09 50 17 39 62 ».') + '</p></div>' +
         '<div class="resa-bloc"><label class="interrupteur"><input type="checkbox" data-p="' + p + '.reservation.active"' + (e.reservation.active ? ' checked' : '') + '><span></span>Date limite de réservation</label>' +
@@ -1444,6 +1445,7 @@
         return false;
       });
       if (!evtDans(EV, f.date)) f.date = evtPremierJour(EV);
+      f.evtNum = r && r.evt === EV.id ? r.evt_num : '';   // numéro dans l'événement (modifiable)
     }
     function lignesEvt() {   // les compteurs → lignes de la réservation
       return EVV.filter(function (x) { return f.q[x.v.cle] > 0; }).map(function (x) {
@@ -1580,6 +1582,7 @@
           '<label class="champ"><span>E-mail <em>facultatif</em></span><input data-c="email" type="email" value="' + esc(f.c.email) + '" autocomplete="off" placeholder="marie@exemple.fr"></label></div>' +
           '<div id="fr-lettre">' + htmlLettre() + '</div></fieldset>' +
         '<fieldset class="fr-bloc"><legend>Pour quel jour ?</legend><div id="fr-dates">' + htmlDates() + '</div></fieldset>' +
+        (EV ? '<label class="champ fr-evtnum"><span>N° de commande <em>' + esc(EV.titre) + '</em></span><input type="number" min="1" max="99999" inputmode="numeric" data-evtnum value="' + (f.evtNum || '') + '" placeholder="' + (nouveau ? 'Automatique : n° ' + ((E.evtProchain || {})[EV.id] || 1) : '') + '"><small>Laissez vide pour le numéro suivant. Les commandes d’après repartent du plus grand numéro.</small></label>' : '') +
         '<fieldset class="fr-bloc"><legend>Commande</legend><div id="fr-lignes">' + htmlLignes() + '</div></fieldset>' +
         '<label class="champ"><span>Note <em>facultatif</em></span><textarea rows="2" data-n placeholder="ex. sans sauce, passe vers 12 h 30">' + esc(f.note) + '</textarea></label>' +
         '<label class="interrupteur grand fr-paye"><input type="checkbox" data-paye' + (f.paye ? ' checked' : '') + '><span></span>Déjà payé</label>' +
@@ -1614,7 +1617,8 @@
         f.q[t.dataset.qkg] = Math.max(0, Math.min(20000, parseInt(t.value, 10) || 0));
         t.closest('.fr-prod').classList.toggle('choisi', f.q[t.dataset.qkg] > 0);
         var tt2 = d.querySelector('.fr-total'), s2 = totalForm(); if (tt2) tt2.innerHTML = 'Total <b>' + euros(s2) + '</b>'; else if (s2) part('fr-lignes', htmlLignes());
-      } else if ('n' in t.dataset) f.note = t.value;
+      } else if ('evtnum' in t.dataset) f.evtNum = Math.max(0, parseInt(t.value, 10) || 0);
+      else if ('n' in t.dataset) f.note = t.value;
     });
     d.addEventListener('change', function (e) {
       var t = e.target;
@@ -1677,9 +1681,11 @@
       if (!lignes.length) return erreur(EV ? 'Choisissez au moins un produit.' : 'Ajoutez au moins un plat à la commande.');
       if (VISITE) { fin(); return toast('Mode visite : la réservation n’est pas enregistrée.'); }
       var btn = d.querySelector('.modale-actions .btn-violet'); btn.disabled = true;
-      api('resa', { id: f.id, date: f.date, c: f.c, lignes: lignes, note: f.note, paye: f.paye })
+      api('resa', { id: f.id, date: f.date, c: f.c, lignes: lignes, note: f.note, paye: f.paye, evt_num: EV && f.evtNum ? f.evtNum : 0 })
         .then(function (j) {
           fin(); chargerClients();
+          // le numéro proposé pour la prochaine commande de l'événement suit le plus grand numéro
+          if (j.resa.evt_num) { E.evtProchain = E.evtProchain || {}; E.evtProchain[j.resa.evt] = Math.max(E.evtProchain[j.resa.evt] || 1, j.resa.evt_num + 1); }
           if (lundi(j.resa.date) !== lundi(R.date)) { R.date = j.resa.date; R.data = null; R.charge = ''; }
           else { R.date = j.resa.date; remplacerResa(j.resa); }
           if (onglet === 'resas') render(true); else if (onglet === 'clients') chargerClients();
@@ -2540,7 +2546,7 @@
       site.evenements.forEach(function (e, k) { evtOuvert(k, b.dataset.v === '1'); }); render(true);
     } else if (a === 'dup-evt') {
       evtOuvert(i + 1, true);
-      var ce = clone(site.evenements[i]); ce.titre += ' (copie)'; ce.actif = false; ce.id = '';   // nouvel événement : sa propre numérotation
+      var ce = clone(site.evenements[i]); ce.titre += ' (copie)'; ce.actif = false; ce.id = ''; ce.num_depart = 1;   // nouvel événement : sa propre numérotation
       site.evenements.splice(i + 1, 0, ce); render(true);
     } else if (a === 'sem') {
       SEM = b.dataset.s; ecrire('sem', SEM);

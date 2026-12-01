@@ -1176,3 +1176,8 @@ button.pastille-couleur{background:var(--blanc);font:inherit;font-size:.88rem;fo
 .btn.btn-annuler:hover{background:#fdecea}
 .btn.btn-annuler.plein{background:#d92d20;border-color:#d92d20;color:#fff}
 .btn.btn-annuler.plein:hover{background:#b42318}
+/* Numéro de commande d'un événement (modifiable) */
+.fr-evtnum{margin:.2rem 0 .6rem}
+.fr-evtnum input{max-width:220px}
+.fr-evtnum span em{font-style:normal;font-weight:500;color:var(--gris);margin-left:.3rem}
+.num-depart input{max-width:140px}

@@ -171,6 +171,8 @@ function resa_clean($in, $ancien, $qui) {
     if ($evt === '' && ($ancien['evt'] ?? '') !== '' && array_filter($lignes, function ($li) { return $li['type'] === 'evenement'; })) $evt = $ancien['evt'];
     $r['evt'] = $evt;
     $r['evt_num'] = $evt !== '' && ($ancien['evt'] ?? '') === $evt ? (int)($ancien['evt_num'] ?? 0) : 0;   // attribué par resa_evt_numeroter()
+    // numéro choisi à la main dans le back-office (vérifié : pas deux fois le même dans un événement)
+    if ($evt !== '' && (int)($in['evt_num'] ?? 0) > 0) $r['evt_num'] = min(99999, (int)$in['evt_num']);
     $r['evt_titre'] = $evt !== '' ? (($ancien['evt'] ?? '') === $evt ? (string)($ancien['evt_titre'] ?? '') : '') : '';
     return $r;
 }
@@ -182,11 +184,19 @@ function resa_evt_numeroter(&$r, $l) {
     $e = evt_par_id(site_load(), $r['evt']);
     if ($e) $r['evt_titre'] = $e['titre'];
     if ($r['evt_num']) return;
-    $c = lire_json(NUMEROS);
-    $n = max((int)($c['evts'][$r['evt']] ?? 0), array_reduce($l, function ($m, $x) use ($r) { return ($x['evt'] ?? '') === $r['evt'] ? max($m, (int)($x['evt_num'] ?? 0)) : $m; }, 0)) + 1;
-    $c['evts'][$r['evt']] = $n;
-    json_save(NUMEROS, $c);
-    $r['evt_num'] = $n;
+    $r['evt_num'] = resa_evt_prochain($r['evt'], $l, $r['id']);
+}
+// Prochain numéro d'un événement : le plus grand numéro déjà donné + 1 (au moins le « premier numéro » réglé dans l'événement).
+// Si on change un numéro à la main, la suite repart de là.
+function resa_evt_prochain($evt, $l, $sauf = '') {
+    $e = evt_par_id(site_load(), $evt);
+    $max = array_reduce($l, function ($m, $x) use ($evt, $sauf) { return ($x['evt'] ?? '') === $evt && ($x['id'] ?? '') !== $sauf ? max($m, (int)($x['evt_num'] ?? 0)) : $m; }, 0);
+    return max($max, ($e['num_depart'] ?? 1) - 1) + 1;
+}
+// Numéro déjà pris par une autre commande du même événement ? (renvoie cette commande, sinon null)
+function resa_evt_doublon($r, $l) {
+    foreach ($l as $x) if (($x['evt'] ?? '') === $r['evt'] && $r['evt'] !== '' && (int)($x['evt_num'] ?? 0) === (int)$r['evt_num'] && $x['id'] !== $r['id']) return $x;
+    return null;
 }
 // Numéro affiché : « Menu de Noël · n° 3 » pour un événement, sinon « n° 341 »
 function resa_num_txt($r) { return !empty($r['evt_num']) ? ($r['evt_titre'] ?? 'Événement') . ' · n° ' . $r['evt_num'] : 'n° ' . $r['num']; }

@@ -32,8 +32,9 @@ Après toute modification de `main.js`, `admin.js`, `visuels.js`, `style.css`, `
 `cd outils && node build.mjs` (esbuild 0.24.2) puis committer les `.min`. `bash outils/verifier.sh` fait tout.
 
 ## Tester en local
-Apache sur le port 8091 → `/var/www/jp-perf` (copie du site ; y recopier les fichiers modifiés). Si Apache ne répond plus :
-`pkill -9 apache2; rm -f /var/run/apache2/*.pid; apachectl start`. Les e-mails partent dans `/var/www/mails/*.eml`.
+Copie du site dans `/var/www/jp-perf` (`git ls-files -z | xargs -0 -I{} cp --parents {} /var/www/jp-perf/`), puis serveur PHP intégré
+avec le routeur qui imite le .htaccess : `php -S 127.0.0.1:8091 -t /var/www/jp-perf outils/routeur-test.php` (en arrière-plan).
+Au premier passage : créer le compte admin via la page de connexion, puis des données de test (site.json, commande.json).
 Playwright est préinstallé (`require('playwright')`). Penser à remettre les données de test en place après un essai.
 
 ## Règles à respecter
@@ -47,7 +48,8 @@ Playwright est préinstallé (`require('playwright')`). Penser à remettre les d
 - Menu par e-mail (lettre) : envoi automatique le vendredi à partir de 12 h avec le menu de la semaine suivante
   (`lettre_auto`, `lettre_semaine`, `lettre_auto_moment`) ; rattrapage du lundi au mercredi ; rien le jeudi.
 - Réservations d'événement : rattachées par l'identifiant permanent de l'événement (`evt`, lignes `evt`), numérotation propre
-  à chaque événement (`evt_num`, compteur `evts` de data/numeros.json, `resa_evt_numeroter`) ; `num` reste le numéro interne unique.
+  à chaque événement (`evt_num`) : prochain = plus grand numéro de l'événement + 1, au moins `num_depart` (réglage de l'événement)
+  (`resa_evt_prochain`) ; numéro modifiable à la main au back-office, doublons refusés (`resa_evt_doublon`). `num` reste le numéro interne unique.
   Affichage : `resa_num_txt()` (PHP), `numResa()` (admin.js) ; liste par événement = historique filtré (`historique({evt})`).
   Saisie au back-office : `formResa(null, null, {evt: id})` = mode événement (jours + produits de l'événement, compteurs `f.q`).
 - Retour en arrière : chaque enregistrement fait une copie (`sauvegarder($part)`, 60 copies, journal `data/sauvegardes/journal.json`) ;

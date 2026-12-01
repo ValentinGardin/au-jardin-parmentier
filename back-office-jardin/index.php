@@ -397,6 +397,7 @@ if ($api !== '') {
                 if (!$r['lignes']) return [null, 'Ajoutez au moins un plat à la commande.'];
                 if (!$r['num']) $r['num'] = resa_num_suivant($l);
                 resa_evt_numeroter($r, $l);
+                if (resa_evt_doublon($r, $l)) return [null, 'Le n° ' . $r['evt_num'] . ' est déjà pris dans « ' . $r['evt_titre'] . ' ». Choisissez un autre numéro (le prochain libre est le ' . resa_evt_prochain($r['evt'], $l, $r['id']) . ').'];
                 if ($k === null) $l[] = $r; else $l[$k] = $r;
                 if (!clients_enregistrer($clients) || !resas_enregistrer($l)) return [null, 'Enregistrement impossible : le dossier data/ n’est pas modifiable.'];
                 return [[$r, $clients], null];
@@ -737,7 +738,9 @@ if ($logged) {
     foreach (photos_dispo() as $p) $photos[] = ['nom' => $p, 'url' => photo($p), 'fixe' => in_array($p, PHOTOS_SITE, true)];
     $etat = ['site' => site_load(), 'photos' => $photos, 'csrf' => $_SESSION['csrf'], 'aujourdhui' => date('Y-m-d'),
              'api' => ESPACE . '/', 'moi' => compte_public($moi), 'comptes' => $estAdmin ? array_map('compte_public', comptes_charger()) : [], 'roles' => ROLES, 'qui' => $moi['nom'] ?: $moi['identifiant'], 'forte' => FORTE_DEMANDE, 'forteOffre' => FORTE_OFFRE,
-             'commande' => commande_config() + ['jours' => count(commande_jours(site_load()))]];
+             'commande' => commande_config() + ['jours' => count(commande_jours(site_load()))],
+             // prochain numéro de commande de chaque événement (affiché dans la fenêtre de réservation)
+             'evtProchain' => (function () { $l = resas_charger(); $o = []; foreach (site_load()['evenements'] as $e) $o[$e['id']] = resa_evt_prochain($e['id'], $l); return $o; })()];
 }
 ?>
 <!doctype html>
