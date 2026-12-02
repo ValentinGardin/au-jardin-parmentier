@@ -1181,3 +1181,9 @@ button.pastille-couleur{background:var(--blanc);font:inherit;font-size:.88rem;fo
 .fr-evtnum input{max-width:220px}
 .fr-evtnum span em{font-style:normal;font-weight:500;color:var(--gris);margin-left:.3rem}
 .num-depart input{max-width:140px}
+/* Visuels « réseaux » d'un événement */
+.ve-bloc{margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid var(--trait)}
+.ve-titre{margin:0 0 .8rem;display:grid;gap:.15rem}
+.ve-titre small{color:var(--gris);font-size:.8rem}
+.ve-pages{color:var(--violet)!important;font-weight:600}
+.ve-bloc .visuels-grille{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}

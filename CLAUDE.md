@@ -52,6 +52,8 @@ Playwright est préinstallé (`require('playwright')`). Penser à remettre les d
   (`resa_evt_prochain`) ; numéro modifiable à la main au back-office, doublons refusés (`resa_evt_doublon`). `num` reste le numéro interne unique.
   Affichage : `resa_num_txt()` (PHP), `numResa()` (admin.js) ; liste par événement = historique filtré (`historique({evt})`).
   Saisie au back-office : `formResa(null, null, {evt: id})` = mode événement (jours + produits de l'événement, compteurs `f.q`).
+- Visuels réseaux d'un événement : `Visuels.evt` (visuels.js : carré, publication, story, story vidéo ; pages multiples si trop long,
+  `pagesEvt`) ; données préparées par `donneesVisuelEvt()` dans admin.js (couleurs, produits, prix « dès », bouton de réservation).
 - Retour en arrière : chaque enregistrement fait une copie (`sauvegarder($part)`, 60 copies, journal `data/sauvegardes/journal.json`) ;
   « Annuler » après l'enregistrement et bouton ↶ en haut (`?api=versions`, `?api=restaurer` : ne remet que la partie concernée).
 - Connexion back-office : sessions 30 jours dans `data/sessions/`, « rester connecté » 60 jours (`data/souvenirs.json`,
