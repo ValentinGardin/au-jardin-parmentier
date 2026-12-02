@@ -508,61 +508,6 @@
       (e.cta ? '<p class="ap-cta">' + esc(e.cta) + '</p>' : '') + '<span class="ap-btn">Réserver en ligne</span>' +
       (e.actif ? '' : '<p class="ap-off">Désactivé : non visible sur le site</p>') + '</div>';
   }
-  // Données des visuels « réseaux » d'un événement (dessinés par visuels.js) : couleurs, produits, prix, bouton de réservation
-  function donneesVisuelEvt(e) {
-    var lignes = [];
-    e.items.forEach(function (it, k) {
-      if (!it.nom) return;
-      if (it.cat && !it.prix) return lignes.push({ t: 'cat', nom: it.nom });
-      if (it.cat) {   // formule : son contenu en dessous
-        var cont = []; for (var j = k + 1; j < e.items.length && !e.items[j].cat; j++) if (e.items[j].nom) cont.push(e.items[j].nom);
-        return lignes.push({ t: 'formule', nom: it.nom, prix: euros(prixNum(it.prix)).replace(' €', ' €'), sous: cont.join(' · '), epuise: it.epuise });
-      }
-      if (prixCatEvt(e.items, k)) return;   // contenu d'une formule
-      var vs = evtVariantes(e.items, k), px = '';
-      if (vs.length > 1) { var m = null; vs.forEach(function (v) { if (prixNum(v.prix) && (!m || prixNum(v.prix) < prixNum(m.prix))) m = v; }); if (m) px = 'dès ' + m.prix + (m.suffixe || ''); }
-      else if (vs.length) px = vs[0].prix ? vs[0].prix + (vs[0].suffixe || '') : '';
-      lignes.push({ t: 'prod', nom: it.nom, prix: px, sous: it.accomp || it.desc || '', epuise: it.epuise });
-    });
-    var ouvert = !(e.reservation.active && e.reservation.date && e.reservation.date < E.aujourdhui);
-    var enLigne = ouvert && E.commande.actif && e.reservation.en_ligne !== false;
-    var ph = E.photos.filter(function (x) { return x.nom === e.photo; })[0];
-    var q = e.date ? evtQuand(e) : '';
-    return {
-      titre: e.titre || 'Événement', quand: q ? q.charAt(0).toUpperCase() + q.slice(1) : '', accroche: e.accroche || '',
-      couleurs: couleursEvt(e.couleur), photo: ph ? ph.url : '', lignes: lignes,
-      phrases: (Array.isArray(e.lignes) ? e.lignes : String(e.lignes || '').split('\n')).filter(Boolean),
-      cta: !ouvert ? 'Réservations closes · merci !' : enLigne ? 'Réservez sur lejardinparmentier.fr' : 'Réservations au 09 50 17 39 62',
-      sous_cta: (ouvert && e.reservation.active && e.reservation.date ? 'Jusqu’au ' + dateLongue(e.reservation.date).toLowerCase() + ' · ' : '') + (enLigne ? '09 50 17 39 62 · ' : '') + '9 place Parmentier, Montdidier',
-      nomFichier: (e.titre || 'evenement').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    };
-  }
-  function blocVisuelsEvt(i) {
-    var fv = window.Visuels && Visuels.formatVideo(), mp4 = fv && fv.indexOf('mp4') >= 0;
-    function carte(fmt, titre, sous, boutons, cls) {
-      return '<div class="visuel' + (cls || '') + '"><div class="visuel-cadre"><canvas class="ve-apercu" data-format="' + fmt + '" data-i="' + i + '" width="270" height="340" aria-hidden="true"></canvas></div>' +
-        '<strong>' + titre + '</strong><small>' + sous + '</small><small class="ve-pages" data-pages="' + fmt + '-' + i + '"></small><div class="visuel-actions">' + boutons + '</div></div>';
-    }
-    return '<div class="ve-bloc"><p class="ve-titre"><b>Visuels pour les réseaux</b><small>Aux couleurs de l’événement, créés à partir de ce formulaire (même avant d’enregistrer). Trop de produits pour une image : plusieurs images à publier en carrousel.</small></p>' +
-      '<div class="visuels-grille">' +
-        carte('carre', 'Carré', '1080 × 1080 · fil Instagram, Facebook', '<button type="button" class="btn btn-violet" data-act="ve-image" data-format="carre" data-i="' + i + '">Télécharger</button>') +
-        carte('post', 'Publication', '1080 × 1350 · Instagram, Facebook', '<button type="button" class="btn btn-violet" data-act="ve-image" data-format="post" data-i="' + i + '">Télécharger</button>') +
-        carte('story', 'Story', '1080 × 1920 · image fixe', '<button type="button" class="btn btn-violet" data-act="ve-image" data-format="story" data-i="' + i + '">Télécharger</button>') +
-        carte('story', 'Story animée', '1080 × 1920 · ' + (fv ? (mp4 ? 'vidéo MP4' : 'vidéo WebM') : 'non disponible sur ce navigateur'),
-          '<button type="button" class="btn btn-violet" data-act="ve-video" data-i="' + i + '"' + (fv ? '' : ' disabled') + '>Créer la vidéo</button><button type="button" class="btn btn-discret" data-act="ve-jouer" data-i="' + i + '">▶ Aperçu</button>', ' visuel-video') +
-      '</div>' + (fv && !mp4 ? '<p class="aide petit">Ce navigateur crée la vidéo en WebM, qu’Instagram n’accepte pas toujours : pour un MP4, utilisez Chrome, Edge ou Safari à jour.</p>' : '') + '</div>';
-  }
-  var veT;
-  function dessinerVisuelsEvt() {
-    if (!window.Visuels || !Visuels.evt) return;
-    app.querySelectorAll('canvas.ve-apercu').forEach(function (cv) {
-      var e = site.evenements[+cv.dataset.i]; if (!e) return;
-      Visuels.evt.apercu(cv, cv.dataset.format, donneesVisuelEvt(e)).then(function (n) {
-        var z = app.querySelector('[data-pages="' + cv.dataset.format + '-' + cv.dataset.i + '"]');
-        if (z) z.textContent = n > 1 ? n + ' images (carrousel)' : '';
-      });
-    });
-  }
   function majApercuEvt(i) { var z = document.getElementById('ap-evt-' + i); if (z && site.evenements[i]) z.innerHTML = apercuEvt(site.evenements[i]); }
   // Éditeur de la liste de produits (événements et commandes spéciales) : catégories, formules, produits, formats et choix
   function editeurItems(p, e) {
@@ -625,7 +570,6 @@
         '<div class="sim-bloc"><div><b>Tester la prise de commande</b><small>Ouvre la vraie fenêtre de réservation du site pour cet événement, comme un client. Rien n’est enregistré, aucun e-mail ne part. Fonctionne aussi avant d’enregistrer et pour un événement désactivé.</small></div>' +
           '<span class="sim-boutons"><button type="button" class="btn btn-ligne" data-act="simuler" data-i="' + i + '">' + ico('resa') + 'Simuler une prise de commande</button>' +
           (e.id ? '<button type="button" class="btn btn-discret" data-act="evt-commandes" data-id="' + esc(e.id) + '">' + ico('livre') + 'Voir ses commandes</button>' : '') + '</span></div>' +
-        blocVisuelsEvt(i) +
         '</div><aside class="evt-apercu"><p class="evt-apercu-t">Aperçu sur le site <small>mis à jour en direct</small></p><div id="ap-evt-' + i + '">' + apercuEvt(e) + '</div>' +
           '<a class="lien evt-apercu-lien" href="./#evenements" target="_blank" rel="noopener">' + ico('oeil') + 'Voir la page en vrai (après enregistrement)</a></aside></div>' +
         '</section>';
@@ -2163,7 +2107,6 @@
     if (garderScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     barre();
     if (onglet === 'semaine') dessinerApercus();
-    if (onglet === 'evenements') dessinerVisuelsEvt();
   }
   var bar = document.getElementById('enreg'), barTxt = document.getElementById('enreg-txt');
   var barreT = 0;
@@ -2419,7 +2362,7 @@
     if (/\.titre$/.test(p) && onglet === 'menus') {
       var r = t.closest('details'); if (r) r.querySelector('.cat-resume strong').textContent = v || 'Catégorie sans nom';
     }
-    var me = /^evenements\.(\d+)\./.exec(p); if (me) { majApercuEvt(+me[1]); clearTimeout(veT); veT = setTimeout(dessinerVisuelsEvt, 500); }
+    var me = /^evenements\.(\d+)\./.exec(p); if (me) majApercuEvt(+me[1]);
     var mcs = /^commandes\.(\d+)\./.exec(p); if (mcs) majApercuCmd(+mcs[1]);
     // formats / choix d'un produit d'événement : l'aperçu « Le client pourra commander » suit la saisie
     var mv = /^((evenements|commandes)\.(\d+)\.items\.(\d+))\.(formats|option)\./.exec(p);
@@ -2570,22 +2513,6 @@
         .then(function () { toast('Image téléchargée : retrouvez-la dans vos Téléchargements.'); })
         .catch(function (e) { toast(e.message || 'Impossible de créer l’image.', true); })
         .then(function () { b.disabled = false; });
-    } else if (a === 've-image') {
-      b.disabled = true;
-      Visuels.evt.images(b.dataset.format, donneesVisuelEvt(site.evenements[i]))
-        .then(function (n) { toast(n > 1 ? n + ' images téléchargées (à publier ensemble, en carrousel).' : 'Image téléchargée : retrouvez-la dans vos Téléchargements.'); })
-        .catch(function (er) { toast(er.message || 'Impossible de créer l’image.', true); })
-        .then(function () { b.disabled = false; });
-    } else if (a === 've-jouer') {
-      var cvj = b.closest('.visuel').querySelector('canvas'); b.disabled = true;
-      Visuels.evt.jouer(cvj, donneesVisuelEvt(site.evenements[i])).then(function () { b.disabled = false; });
-    } else if (a === 've-video') {
-      var cvv = b.closest('.visuel'), tv = b.textContent;
-      cvv.classList.add('en-cours'); app.querySelectorAll('[data-act=ve-video],[data-act=ve-jouer]').forEach(function (x) { x.disabled = true; });
-      Visuels.evt.video(donneesVisuelEvt(site.evenements[i]), function (pr, du) { b.textContent = 'Création… ' + Math.round(pr * du) + ' s / ' + Math.round(du); })
-        .then(function (ext) { toast('Vidéo ' + ext.toUpperCase() + ' téléchargée : retrouvez-la dans vos Téléchargements.'); })
-        .catch(function (er) { toast(er.message || 'Impossible de créer la vidéo.', true); })
-        .then(function () { b.textContent = tv; cvv.classList.remove('en-cours'); app.querySelectorAll('[data-act=ve-video],[data-act=ve-jouer]').forEach(function (x) { x.disabled = false; }); });
     } else if (a === 'video-apercu') {
       var cv = b.closest('.visuel').querySelector('canvas');
       b.disabled = true;
