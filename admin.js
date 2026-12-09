@@ -1199,7 +1199,7 @@
   }
   // Impression de la journée : une feuille compacte (récap en une ligne + tableau serré), pour économiser le papier
   function imprimerJour() {
-    var jour = (resasDuJour() || []).slice().sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
+    var jour = (resasDuJour() || []).slice().sort(triNumero);
     var recap = {}, ordre = [], parts = 0, total = 0, encaisse = 0;
     jour.forEach(function (r) { r.lignes.forEach(function (l) {
       var nom = (l.nom.trim() || 'Autre') + (l.jour && l.jour !== r.date ? ' (plat du ' + jourNom(l.jour).toLowerCase() + ')' : '');
@@ -1244,6 +1244,12 @@
     window.print();
   }
   window.addEventListener('afterprint', function () { document.body.classList.remove('impression-compacte'); });
+  // Tri par numéro de commande : d'abord les commandes du jour (n° 1, 2, 3…), puis celles de chaque événement (son n° 1, 2, 3…)
+  function triNumero(a, b) {
+    if (!!a.evt_num !== !!b.evt_num) return a.evt_num ? 1 : -1;
+    if (a.evt_num) return evtNomResa(a).localeCompare(evtNomResa(b), 'fr') || a.evt_num - b.evt_num;
+    return (a.num || 0) - (b.num || 0);
+  }
   function resasListe() {
     var jour = resasDuJour() || [];
     if (!jour.length && numCherche(R.q)) return '<p class="vide">Aucune réservation ce jour-là.<br><button type="button" class="btn btn-violet" data-act="r-num" data-n="' + numCherche(R.q) + '">Chercher la commande n° ' + numCherche(R.q) + ' sur tous les jours</button></p>';
@@ -1258,7 +1264,7 @@
       return sansAccent(nomClient(r.c) + ' ' + r.c.email + ' ' + r.note + ' ' + r.lignes.map(function (x) { return x.nom; }).join(' ')).indexOf(q) >= 0 || (qc.length > 2 && r.c.tel.replace(/\D/g, '').indexOf(qc) >= 0);
     });
     // Les commandes déjà récupérées passent en bas de la liste
-    l.sort(function (a, b) { return (a.recupere - b.recupere) || (a.cree < b.cree ? -1 : 1); });
+    l.sort(triNumero);
     if (!l.length) return '<p class="vide">Aucune réservation ne correspond ce jour-là.' + (qn ? '<br><button type="button" class="btn btn-violet" data-act="r-num" data-n="' + qn + '">Chercher la commande n° ' + qn + ' sur tous les jours</button>' : '') + '</p>';
     return '<div class="r-liste">' + l.map(ligneResa).join('') + '</div>';
   }
