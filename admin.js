@@ -1677,7 +1677,9 @@
       var al = d.querySelector('.alerte');
       function erreur(m) { al.textContent = m; al.hidden = false; }
       if (!f.c.prenom.trim() && !f.c.nom.trim()) { d.querySelector('[data-c="prenom"]').focus(); return erreur('Indiquez le nom ou le prénom du client.'); }
-      var lignes = (EV ? lignesEvt() : []).concat(f.lignes.filter(function (l) { return l.nom.trim(); }));
+      // en mode événement, les « autre chose » (ex. une ficelle picarde hors menu) font partie de la commande de l'événement :
+      // elles portent l'événement, pour que la commande reçoive son numéro et apparaisse dans « Ses commandes »
+      var lignes = (EV ? lignesEvt() : []).concat(f.lignes.filter(function (l) { return l.nom.trim(); }).map(function (l) { if (EV) l.evt = EV.id; return l; }));
       if (!lignes.length) return erreur(EV ? 'Choisissez au moins un produit.' : 'Ajoutez au moins un plat à la commande.');
       if (VISITE) { fin(); return toast('Mode visite : la réservation n’est pas enregistrée.'); }
       var btn = d.querySelector('.modale-actions .btn-violet'); btn.disabled = true;
